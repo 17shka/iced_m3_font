@@ -1,0 +1,38 @@
+[package]
+name = "iced_m3_font"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/17shka/iced_m3_font"
+description = "Material Symbols icons for iced, with build-time font subsetting (unused icons never reach the binary)"
+keywords = ["iced", "icons", "material", "symbols", "font"]
+categories = ["gui"]
+# readme = "README.md"
+
+[features]
+default = ["outlined"]
+# Icon styles (glyph shapes). Only enabled styles are subset and compiled in.
+outlined = []
+rounded = []
+sharp = []
+# Convenience: enable every icon style at once.
+all = ["outlined", "rounded", "sharp"]
+
+[dependencies]
+# `advanced` exposes the text renderer API; `tiny-skia` + `thread-pool` keep the
+# crate buildable on its own (an application pulls its own backend).
+iced = { version = "0.14", default-features = false, features = [
+    "advanced",
+    "tiny-skia",
+    "thread-pool",
+] }
+
+[build-dependencies]
+# `skrifa` reads outlines, `rustybuzz` resolves `FILL` alternates (a GSUB `rvrn`
+# substitution that needs a shaper, not an interpolator).
+skrifa = "0.50"
+rustybuzz = "0.20"
+
+[dev-dependencies]
+iced = "0.14"
+skrifa = "0.50"
