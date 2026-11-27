@@ -22,9 +22,8 @@ fn view(_: &()) -> Element<'_, ()> {
             ],
             column![
                 text("Filled"),
-                icons::FAVORITE
+                icons::FAVORITE_FILL
                     .size(32)
-                    .fill(true)
                     .color(Color::from_rgb(0.95, 0.2, 0.35))
             ],
         ]

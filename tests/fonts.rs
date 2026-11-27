@@ -329,20 +329,20 @@ fn filled_variants_are_embedded() {
         "the filled variant of `star` is not in the subset font"
     );
 
-    // Explicit states, independent of `ICED_M3_FONT_FILL`.
-    let outlined = star.fill(false);
-    assert!(!outlined.is_filled());
-    assert_eq!(outlined.render_glyph(), star.glyph());
-
-    let filled_star = star.fill(true);
+    let filled_star = icons::STAR_FILL;
     assert!(filled_star.is_filled());
     assert_eq!(filled_star.render_glyph(), filled);
-    // The canonical codepoint is Google's, no matter the fill state.
     assert_eq!(filled_star.glyph(), star.glyph());
 
-    // Icons without a variant ignore `.fill`.
+    // The base constant is always outlined; either form can be selected explicitly.
+    let outlined = star.outlined();
+    assert!(!outlined.is_filled());
+    assert_eq!(outlined.render_glyph(), star.glyph());
+    assert_eq!(star.filled(), filled_star);
+
+    // Icons without a variant ignore `.filled()`.
     let plain = Icon::new(star.glyph(), star.style());
     assert!(!plain.is_fillable());
-    assert!(!plain.fill(true).is_filled());
-    assert_eq!(plain.fill(true).render_glyph(), plain.glyph());
+    assert!(!plain.filled().is_filled());
+    assert_eq!(plain.filled().render_glyph(), plain.glyph());
 }

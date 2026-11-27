@@ -4,9 +4,8 @@
 //! cargo run --example gallery
 //! ```
 //!
-//! The library embeds only the icons your code uses. To browse the rest, this
-//! example uses the complete catalogue and source font exposed by the library.
-//! A real application registers the subset instead: `.font(icons::FONT)`.
+//! This example embeds the complete catalogue, including filled variants, in
+//! its subset font. A real application can register a smaller subset instead.
 
 use iced::widget::{column, container, row, scrollable, slider, text, text_input, Grid};
 use iced::{Alignment, Color, Element, Length, Size, Theme};
@@ -24,7 +23,7 @@ fn main() -> iced::Result {
     iced::application(Gallery::default, Gallery::update, Gallery::view)
         .title("Material Symbols · iced")
         .theme(Theme::Dark)
-        .font(icons::outlined::SOURCE_FONT)
+        .font(icons::outlined::FONT)
         .window_size(Size::new(1120.0, 820.0))
         .antialiasing(true)
         .run()
@@ -91,10 +90,21 @@ impl Gallery {
         let color = self.color();
         let needle = self.query.trim().to_lowercase();
 
-        let matches: Vec<(&'static str, Icon)> = catalogue()
+        let matching_icons: Vec<(&'static str, Icon)> = catalogue()
             .iter()
             .filter(|(name, _)| needle.is_empty() || name.contains(&needle))
             .copied()
+            .collect();
+
+        let matches: Vec<(&'static str, Icon, &'static str)> = matching_icons
+            .iter()
+            .flat_map(|(name, icon)| {
+                let outlined = [(*name, icon.outlined(), "outlined")];
+                let filled = icon
+                    .is_fillable()
+                    .then_some((*name, icon.filled(), "filled"));
+                outlined.into_iter().chain(filled)
+            })
             .collect();
 
         let size_ctl = row![
@@ -144,16 +154,21 @@ impl Gallery {
         ]
         .spacing(10);
 
-        let cells = matches.iter().map(|(name, icon)| -> Element<'_, Message> {
-            container(
-                column![glyph(*icon, self.size, color), text(*name).size(11)]
+        let cells = matches
+            .iter()
+            .map(|(name, icon, variant)| -> Element<'_, Message> {
+                container(
+                    column![
+                        glyph(*icon, self.size, color),
+                        text(format!("{name} · {variant}")).size(11)
+                    ]
                     .spacing(6)
                     .align_x(Alignment::Center),
-            )
-            .center_x(Length::Fill)
-            .center_y(Length::Fill)
-            .into()
-        });
+                )
+                .center_x(Length::Fill)
+                .center_y(Length::Fill)
+                .into()
+            });
 
         let body: Element<'_, Message> = if matches.is_empty() {
             text(format!("No icon matches «{}»", self.query)).into()
@@ -163,7 +178,13 @@ impl Gallery {
                 .into()
         };
 
-        let count = text(format!("{} of {} icons", matches.len(), catalogue().len())).size(12);
+        let count = text(format!(
+            "{} variants · {} of {} icons",
+            matches.len(),
+            matching_icons.len(),
+            catalogue().len()
+        ))
+        .size(12);
 
         container(
             column![controls, body, count]

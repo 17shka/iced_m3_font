@@ -42,8 +42,8 @@ impl Icon {
 
     /// Creates an icon whose filled variant is embedded too.
     ///
-    /// Generated constants use this where a variant exists; combine it with
-    /// [`Icon::fill`] for codepoints that come from data.
+    /// Generated constants use this where a variant exists; call
+    /// [`Icon::filled`] to select it.
     pub const fn with_fill(glyph: char, filled: char, style: Style) -> Self {
         Self {
             glyph,
@@ -55,11 +55,19 @@ impl Icon {
         }
     }
 
-    /// Draws the filled variant when `fill` is `true`.
+    /// Draws the filled variant, if this icon has one embedded.
     ///
     /// A no-op for icons without a variant — see [`Icon::is_fillable`].
-    pub const fn fill(self, fill: bool) -> Self {
-        Self { fill, ..self }
+    pub const fn filled(self) -> Self {
+        Self { fill: true, ..self }
+    }
+
+    /// Draws the outlined variant.
+    pub const fn outlined(self) -> Self {
+        Self {
+            fill: false,
+            ..self
+        }
     }
 
     /// Sets the size in logical pixels. Defaults to the surrounding text size.

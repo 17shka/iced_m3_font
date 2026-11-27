@@ -62,7 +62,6 @@ fn main() {
 
     for var in [
         "ICED_M3_FONT_ICONS",
-        "ICED_M3_FONT_FILL",
         "ICED_M3_FONT_GRAD",
         "ICED_M3_FONT_OPSZ",
         "ICED_M3_FONT_WGHT",
@@ -374,7 +373,8 @@ fn scan_sources(
             files += 1;
 
             if let Ok(source) = fs::read_to_string(&path) {
-                scan_source(&source, codepoints, names);
+                let is_example = path.starts_with(root.join("examples"));
+                scan_source(&source, codepoints, names, is_example);
             }
         }
 
@@ -396,12 +396,56 @@ fn skip_dir(name: &str) -> bool {
 /// Generous on purpose: a false positive costs a few bytes, a false negative
 /// renders a blank glyph. Prose, comments and string literals are ignored;
 /// fenced code in doc comments counts, because doctests compile it.
-fn scan_source(source: &str, codepoints: &BTreeMap<String, char>, names: &mut BTreeSet<String>) {
+fn scan_source(
+    source: &str,
+    codepoints: &BTreeMap<String, char>,
+    names: &mut BTreeSet<String>,
+    is_example: bool,
+) {
     let code = strip_comments_and_literals(source.as_bytes());
     scan_code(&code, codepoints, names);
 
+    if is_example && uses_catalogue(&code) {
+        names.extend(codepoints.keys().cloned());
+    }
+
     let examples = strip_comments_and_literals(&doc_examples(source.as_bytes()));
     scan_code(&examples, codepoints, names);
+}
+
+/// A catalogue-driven example needs every icon and filled glyph in its subset.
+fn uses_catalogue(code: &[u8]) -> bool {
+    let ident = b"catalogue";
+    code.windows(ident.len())
+        .enumerate()
+        .any(|(start, window)| {
+            if window != ident {
+                return false;
+            }
+
+            let qualifier_end = code[..start]
+                .iter()
+                .rposition(|byte| !byte.is_ascii_whitespace())
+                .map(|index| index + 1)
+                .unwrap_or(0);
+            if qualifier_end == 0
+                || (code[qualifier_end - 1] != b'.'
+                    && !(qualifier_end >= 2 && &code[qualifier_end - 2..qualifier_end] == b"::"))
+            {
+                return false;
+            }
+
+            let end = start + ident.len();
+            if end < code.len() && (code[end].is_ascii_alphanumeric() || code[end] == b'_') {
+                return false;
+            }
+
+            code[end..]
+                .iter()
+                .copied()
+                .find(|byte| !byte.is_ascii_whitespace())
+                == Some(b'(')
+        })
 }
 
 /// The contents of fenced (```` ``` ````) code blocks in doc comments.
@@ -632,6 +676,10 @@ fn scan_code(code: &[u8], codepoints: &BTreeMap<String, char>, names: &mut BTree
 
         if let Some(name) = resolve_ident(ident, codepoints) {
             names.insert(name);
+        } else if let Some(base) = ident.strip_suffix("_FILL") {
+            if let Some(name) = resolve_ident(base, codepoints) {
+                names.insert(name);
+            }
         }
     }
 }
@@ -1710,14 +1758,14 @@ impl OutlinePen for Counter {
 ///
 /// `icon.query` filters the catalogue (robust), `selected` opens the icon in the
 /// preview panel of the matching style.
-fn icon_url(family: &str, name: &str) -> String {
+fn icon_url(family: &str, name: &str, fill: u8) -> String {
     let style = family.rsplit(' ').next().unwrap_or(family);
 
     format!(
         "https://fonts.google.com/icons?icon.query={name}&icon.style={style}\
          &selected={}:{name}:FILL@{};wght@{};GRAD@{};opsz@{}",
         family.replace(' ', "+"),
-        axis("ICED_M3_FONT_FILL", 0.0),
+        fill,
         axis("ICED_M3_FONT_WGHT", 400.0),
         axis("ICED_M3_FONT_GRAD", 0.0),
         axis("ICED_M3_FONT_OPSZ", 24.0),
@@ -1738,8 +1786,6 @@ fn write_style_module(
         "rounded" => "Rounded",
         _ => "Sharp",
     };
-
-    let filled_default = axis("ICED_M3_FONT_FILL", 0.0) >= 0.5;
 
     let mut by_name: BTreeMap<&str, &Embedded> = BTreeMap::new();
     for icon in embedded {
@@ -1821,26 +1867,37 @@ fn write_style_module(
         }
 
         let filled = by_name.get(name.as_str()).and_then(|icon| icon.filled);
-        let note = if filled.is_some() {
-            " \u{2014} fill variant"
-        } else {
-            ""
-        };
 
         let _ = writeln!(
             out,
-            "    /// `{name}` (U+{:04X}){note} \u{2014} [Google Fonts]({})",
+            "    /// `{name}` (U+{:04X}) \u{2014} [Google Fonts]({})",
             *glyph as u32,
-            icon_url(style.family, name)
+            icon_url(style.family, name, 0)
         );
 
         match filled {
             Some(filled) => {
-                let default = if filled_default { ".fill(true)" } else { "" };
+                let fill_constant = format!("{constant}_FILL");
+                assert!(
+                    !codepoints
+                        .keys()
+                        .any(|other| const_name(other) == fill_constant),
+                    "the generated filled variant `{fill_constant}` collides with an icon name"
+                );
                 let _ = writeln!(
                     out,
-                    "    pub const {constant}: Icon = Icon::with_fill('\\u{{{:x}}}', '\\u{{{:x}}}', Style::{variant}){default};",
+                    "    pub const {constant}: Icon = Icon::with_fill('\\u{{{:x}}}', '\\u{{{:x}}}', Style::{variant});",
                     *glyph as u32, filled as u32
+                );
+                let _ = writeln!(
+                    out,
+                    "    /// `{name}` (U+{:04X}) \u{2014} [Google Fonts]({})",
+                    *glyph as u32,
+                    icon_url(style.family, name, 1)
+                );
+                let _ = writeln!(
+                    out,
+                    "    pub const {fill_constant}: Icon = {constant}.filled();"
                 );
             }
             None => {

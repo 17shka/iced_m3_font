@@ -12,7 +12,7 @@ iced_m3_font = "0.1"
 use iced::widget::column;
 use iced_m3_font::icons;
 
-column![icons::HOME, icons::SEARCH.size(32), icons::STAR.fill(true)]
+column![icons::HOME, icons::SEARCH.size(32), icons::STAR_FILL]
 ```
 
 Register the font once with `.font(icons::FONT)`. Icons also convert directly
@@ -65,14 +65,18 @@ variables to customize the outlines (`WGHT`: 100–700, `OPSZ`: 20–48,
 ICED_M3_FONT_WGHT=300 cargo build --release
 ```
 
-`FILL` selects alternate glyphs and can be changed per icon at runtime:
+Icons with a filled variant expose both forms as constants and methods:
 
 ```rust
-icons::HOME.fill(true)
+icons::STAR          // outlined
+icons::STAR_FILL     // filled
+icons::STAR.filled() // filled, useful for dynamic icon values
+icons::STAR_FILL.outlined()
 ```
 
-Icons with a filled variant embed both shapes. Set `ICED_M3_FONT_FILL=1` to
-make filled variants the default.
+Referencing either form embeds both glyphs in the subset font. The base
+constant always defaults to outlined; the `_FILL` constant explicitly selects
+the filled shape.
 
 ## Gallery
 
