@@ -1,0 +1,38 @@
+name: Update Material Symbols Fonts
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download latest fonts and LICENSE
+        run: |
+          mkdir -p assets/fonts
+          BASE_URL="https://raw.githubusercontent.com/google/material-design-icons/master"
+
+          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"
+          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
+          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsSharp%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsSharp[FILL,GRAD,opsz,wght].ttf"
+          curl -fsSL "$BASE_URL/LICENSE" -o "assets/fonts/LICENSE"
+
+      - name: Commit and push if changed
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add assets/fonts/
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(fonts): update Material Symbols fonts"
+            git push
+          else
+            echo "ШThe fonts are already up to date; there are no changes."
+          fi
