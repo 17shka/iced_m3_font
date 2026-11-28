@@ -6,7 +6,9 @@ fn main() -> iced::Result {
     iced::application(|| (), |_: &mut (), _: ()| {}, view)
         .title("iced_m3_font demo")
         .theme(Theme::Dark)
-        .font(icons::FONT)
+        .font(icons::outlined::FONT)
+        .font(icons::rounded::FONT)
+        .font(icons::sharp::FONT)
         .run()
 }
 
@@ -14,15 +16,20 @@ fn view(_: &()) -> Element<'_, ()> {
     column![
         text("Icon options").size(24),
         row![
-            column![text("Default"), icons::HOME],
-            column![text("Size"), icons::SEARCH.size(64)],
+            column![text("Outlined"), icons::OUTLINED_HOME],
             column![
-                text("Color"),
-                icons::STAR.size(32).color(Color::from_rgb(1.0, 0.75, 0.0))
+                text("Rounded, 64 px, weight 300"),
+                icons::ROUNDED_SEARCH.wght_300().size(64)
+            ],
+            column![
+                text("Sharp, colored"),
+                icons::SHARP_STAR
+                    .size(32)
+                    .color(Color::from_rgb(1.0, 0.75, 0.0))
             ],
             column![
                 text("Filled"),
-                icons::FAVORITE_FILL
+                icons::OUTLINED_FAVORITE_FILL
                     .size(32)
                     .color(Color::from_rgb(0.95, 0.2, 0.35))
             ],
@@ -30,7 +37,7 @@ fn view(_: &()) -> Element<'_, ()> {
         .spacing(28),
         row![
             text("Icons compose with text:"),
-            icons::HOME.size(20),
+            icons::OUTLINED_HOME.size(20),
             text("Home")
         ]
         .spacing(8),

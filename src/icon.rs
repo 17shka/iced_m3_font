@@ -7,7 +7,7 @@ use iced::widget::text::Shaping;
 use iced::widget::Text;
 use iced::{Color, Element, Font, Pixels};
 
-use crate::Style;
+use crate::{Axes, Grade, OpticalSize, Style, Weight};
 
 /// A cheap, copyable Material Symbols icon. Constants are in [`crate::icons`].
 ///
@@ -21,6 +21,7 @@ pub struct Icon {
     style: Style,
     size: Option<f32>,
     color: Option<Color>,
+    axes: Axes,
 }
 
 impl Icon {
@@ -37,6 +38,7 @@ impl Icon {
             style,
             size: None,
             color: None,
+            axes: Axes::DEFAULT,
         }
     }
 
@@ -46,12 +48,8 @@ impl Icon {
     /// [`Icon::filled`] to select it.
     pub const fn with_fill(glyph: char, filled: char, style: Style) -> Self {
         Self {
-            glyph,
             filled: Some(filled),
-            fill: false,
-            style,
-            size: None,
-            color: None,
+            ..Self::new(glyph, style)
         }
     }
 
@@ -62,12 +60,123 @@ impl Icon {
         Self { fill: true, ..self }
     }
 
-    /// Draws the outlined variant.
-    pub const fn outlined(self) -> Self {
+    /// Draws the unfilled variant.
+    pub const fn unfilled(self) -> Self {
         Self {
             fill: false,
             ..self
         }
+    }
+
+    /// Selects the outlined icon family.
+    pub const fn outlined(self) -> Self {
+        self.with_style(Style::Outlined)
+    }
+    /// Selects the rounded icon family.
+    pub const fn rounded(self) -> Self {
+        self.with_style(Style::Rounded)
+    }
+    /// Selects the sharp icon family.
+    pub const fn sharp(self) -> Self {
+        self.with_style(Style::Sharp)
+    }
+
+    /// Selects an icon family, retaining fill and other settings.
+    pub const fn with_style(self, style: Style) -> Self {
+        Self {
+            style,
+            filled: style.filled_glyph(self.glyph),
+            ..self
+        }
+    }
+
+    /// Selects a supported weight.
+    pub const fn weight(self, weight: Weight) -> Self {
+        Self {
+            axes: self.axes.weight(weight),
+            ..self
+        }
+    }
+
+    /// Selects a supported grade.
+    pub const fn grade(self, grade: Grade) -> Self {
+        Self {
+            axes: self.axes.grade(grade),
+            ..self
+        }
+    }
+
+    /// Selects a supported optical size.
+    pub const fn optical_size(self, size: OpticalSize) -> Self {
+        Self {
+            axes: self.axes.optical_size(size),
+            ..self
+        }
+    }
+
+    /// Selects grade -25.
+    pub const fn grad_minus_25(self) -> Self {
+        self.grade(Grade::Minus25)
+    }
+
+    /// Selects weight 100. The corresponding outline is embedded when this
+    /// variant is used by the application.
+    pub const fn wght_100(self) -> Self {
+        self.weight(Weight::W100)
+    }
+    /// Selects weight 200.
+    pub const fn wght_200(self) -> Self {
+        self.weight(Weight::W200)
+    }
+    /// Selects weight 300.
+    pub const fn wght_300(self) -> Self {
+        self.weight(Weight::W300)
+    }
+    /// Selects weight 400.
+    pub const fn wght_400(self) -> Self {
+        self.weight(Weight::W400)
+    }
+    /// Selects weight 500.
+    pub const fn wght_500(self) -> Self {
+        self.weight(Weight::W500)
+    }
+    /// Selects weight 600.
+    pub const fn wght_600(self) -> Self {
+        self.weight(Weight::W600)
+    }
+    /// Selects weight 700.
+    pub const fn wght_700(self) -> Self {
+        self.weight(Weight::W700)
+    }
+
+    /// Selects grade -25.
+    pub const fn grad_n25(self) -> Self {
+        self.grade(Grade::Minus25)
+    }
+    /// Selects grade 0.
+    pub const fn grad_0(self) -> Self {
+        self.grade(Grade::Zero)
+    }
+    /// Selects grade 25.
+    pub const fn grad_25(self) -> Self {
+        self.grade(Grade::Plus25)
+    }
+
+    /// Selects optical size 20.
+    pub const fn opsz_20(self) -> Self {
+        self.optical_size(OpticalSize::Opsz20)
+    }
+    /// Selects optical size 24.
+    pub const fn opsz_24(self) -> Self {
+        self.optical_size(OpticalSize::Opsz24)
+    }
+    /// Selects optical size 40.
+    pub const fn opsz_40(self) -> Self {
+        self.optical_size(OpticalSize::Opsz40)
+    }
+    /// Selects optical size 48.
+    pub const fn opsz_48(self) -> Self {
+        self.optical_size(OpticalSize::Opsz48)
     }
 
     /// Sets the size in logical pixels. Defaults to the surrounding text size.
@@ -97,10 +206,8 @@ impl Icon {
     /// The codepoint actually drawn: the filled variant when [`Icon::is_filled`],
     /// otherwise [`Icon::glyph`].
     pub const fn render_glyph(self) -> char {
-        match self.filled {
-            Some(filled) if self.fill => filled,
-            _ => self.glyph,
-        }
+        self.style
+            .variant_glyph(self.glyph, self.filled, self.fill, self.axes)
     }
 
     /// The codepoint of the filled variant, if this icon has one embedded.
@@ -126,6 +233,11 @@ impl Icon {
     /// The glyph style of the icon.
     pub const fn style(self) -> Style {
         self.style
+    }
+
+    /// The selected variable-font axes.
+    pub const fn axes(self) -> Axes {
+        self.axes
     }
 
     /// The font of the icon, i.e. [`Style::font`].

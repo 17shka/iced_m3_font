@@ -10,13 +10,11 @@ categories = ["gui"]
 # readme = "README.md"
 
 [features]
-default = ["outlined"]
-# Icon styles (glyph shapes). Only enabled styles are subset and compiled in.
+# Compatibility with older dependency declarations; all styles are always available.
 outlined = []
 rounded = []
 sharp = []
-# Convenience: enable every icon style at once.
-all = ["outlined", "rounded", "sharp"]
+all = []
 
 [dependencies]
 # `advanced` exposes the text renderer API; `tiny-skia` + `thread-pool` keep the
@@ -34,5 +32,6 @@ skrifa = "0.50"
 rustybuzz = "0.20"
 
 [dev-dependencies]
-iced = "0.14"
+iced = { version = "0.14", features = ["canvas"] }
+rustybuzz = "0.20"
 skrifa = "0.50"

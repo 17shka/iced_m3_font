@@ -4,44 +4,28 @@ use iced::Font;
 
 /// The glyph shape of a Material Symbols icon.
 ///
-/// A variant exists only when its Cargo feature is enabled (`outlined` is on by
-/// default); only enabled styles are subset and embedded. The variant name
-/// matches the family suffix, so [`Style::font`] resolves as long as the font was
-/// registered (see [`crate::fonts`]).
+/// Register the font with iced using [`crate::fonts`] before drawing icons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Style {
-    /// `Material Symbols Outlined` (`outlined` feature, enabled by default).
-    #[cfg(feature = "outlined")]
+    /// `Material Symbols Outlined`.
     Outlined,
 
-    /// `Material Symbols Rounded` (`rounded` feature).
-    #[cfg(feature = "rounded")]
+    /// `Material Symbols Rounded`.
     Rounded,
 
-    /// `Material Symbols Sharp` (`sharp` feature).
-    #[cfg(feature = "sharp")]
+    /// `Material Symbols Sharp`.
     Sharp,
 }
 
 impl Style {
-    /// Every style enabled in this build.
-    pub const ALL: &'static [Self] = &[
-        #[cfg(feature = "outlined")]
-        Self::Outlined,
-        #[cfg(feature = "rounded")]
-        Self::Rounded,
-        #[cfg(feature = "sharp")]
-        Self::Sharp,
-    ];
+    /// All three Material Symbols styles.
+    pub const ALL: &'static [Self] = &[Self::Outlined, Self::Rounded, Self::Sharp];
 
     /// The font family name, e.g. `"Material Symbols Outlined"`.
     pub const fn family(self) -> &'static str {
         match self {
-            #[cfg(feature = "outlined")]
             Self::Outlined => crate::icons::outlined::FAMILY,
-            #[cfg(feature = "rounded")]
             Self::Rounded => crate::icons::rounded::FAMILY,
-            #[cfg(feature = "sharp")]
             Self::Sharp => crate::icons::sharp::FAMILY,
         }
     }
@@ -56,11 +40,8 @@ impl Style {
     /// The subsetted font, ready for `iced::application(..).font(..)`.
     pub fn bytes(self) -> &'static [u8] {
         match self {
-            #[cfg(feature = "outlined")]
             Self::Outlined => crate::icons::outlined::FONT,
-            #[cfg(feature = "rounded")]
             Self::Rounded => crate::icons::rounded::FONT,
-            #[cfg(feature = "sharp")]
             Self::Sharp => crate::icons::sharp::FONT,
         }
     }
@@ -70,11 +51,8 @@ impl Style {
     /// Includes the private-use codepoints of the filled variants.
     pub fn glyphs(self) -> &'static [char] {
         match self {
-            #[cfg(feature = "outlined")]
             Self::Outlined => crate::icons::outlined::__GLYPHS,
-            #[cfg(feature = "rounded")]
             Self::Rounded => crate::icons::rounded::__GLYPHS,
-            #[cfg(feature = "sharp")]
             Self::Sharp => crate::icons::sharp::__GLYPHS,
         }
     }
@@ -82,5 +60,29 @@ impl Style {
     /// Returns `true` if `glyph` was compiled into the subset font.
     pub fn contains(self, glyph: char) -> bool {
         self.glyphs().binary_search(&glyph).is_ok()
+    }
+
+    pub(crate) const fn filled_glyph(self, glyph: char) -> Option<char> {
+        match self {
+            Self::Outlined => crate::icons::outlined::__filled_glyph(glyph),
+            Self::Rounded => crate::icons::rounded::__filled_glyph(glyph),
+            Self::Sharp => crate::icons::sharp::__filled_glyph(glyph),
+        }
+    }
+
+    pub(crate) const fn variant_glyph(
+        self,
+        glyph: char,
+        filled: Option<char>,
+        is_filled: bool,
+        axes: crate::Axes,
+    ) -> char {
+        match self {
+            Self::Outlined => {
+                crate::icons::outlined::__variant_glyph(glyph, filled, is_filled, axes)
+            }
+            Self::Rounded => crate::icons::rounded::__variant_glyph(glyph, filled, is_filled, axes),
+            Self::Sharp => crate::icons::sharp::__variant_glyph(glyph, filled, is_filled, axes),
+        }
     }
 }

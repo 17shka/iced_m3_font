@@ -245,35 +245,59 @@ fn unused_icons_are_not_embedded() {
 fn generated_bindings_match_google_codepoints() {
     let codepoints = codepoints();
 
-    assert!(
-        !icons::all().is_empty(),
-        "the build did not generate any icon constants"
-    );
-
-    for (name, icon) in icons::all() {
-        assert_eq!(
-            codepoints.get(*name),
-            Some(&icon.glyph()),
-            "`{name}` does not match Google's codepoint table"
-        );
+    for (all, catalogue, found, unknown, home, style) in [
+        (
+            icons::outlined::all(),
+            icons::outlined::catalogue(),
+            icons::outlined::find("HOME"),
+            icons::outlined::find("not_an_icon"),
+            icons::OUTLINED_HOME,
+            Style::Outlined,
+        ),
+        (
+            icons::rounded::all(),
+            icons::rounded::catalogue(),
+            icons::rounded::find("HOME"),
+            icons::rounded::find("not_an_icon"),
+            icons::ROUNDED_HOME,
+            Style::Rounded,
+        ),
+        (
+            icons::sharp::all(),
+            icons::sharp::catalogue(),
+            icons::sharp::find("HOME"),
+            icons::sharp::find("not_an_icon"),
+            icons::SHARP_HOME,
+            Style::Sharp,
+        ),
+    ] {
         assert!(
-            Style::ALL.contains(&icon.style()),
-            "`{name}`: unknown style"
+            !all.is_empty(),
+            "the build did not generate any icon constants"
         );
+
+        for (name, icon) in all {
+            assert_eq!(
+                codepoints.get(*name),
+                Some(&icon.glyph()),
+                "`{name}` does not match Google's codepoint table"
+            );
+            assert!(icon.style() == style, "`{name}`: unknown style");
+        }
+
+        // The embedded subset and complete catalogue are both name sorted.
+        let names: Vec<&str> = all.iter().map(|(name, _)| *name).collect();
+        assert!(
+            names.windows(2).all(|pair| pair[0] <= pair[1]),
+            "embedded icons are not sorted by name"
+        );
+
+        assert_eq!(catalogue.len(), codepoints.len());
+        assert!(catalogue.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        assert_eq!(found, Some(home));
+        assert_eq!(unknown, None);
+        assert_eq!(home.style(), style);
     }
-
-    // The embedded subset and complete catalogue are both name sorted.
-    let names: Vec<&str> = icons::all().iter().map(|(name, _)| *name).collect();
-    assert!(
-        names.windows(2).all(|pair| pair[0] <= pair[1]),
-        "`icons::all()` is not sorted by name"
-    );
-
-    let catalogue = icons::outlined::catalogue();
-    assert_eq!(catalogue.len(), codepoints.len());
-    assert!(catalogue.windows(2).all(|pair| pair[0].0 <= pair[1].0));
-    assert_eq!(icons::outlined::find("HOME"), Some(icons::outlined::HOME));
-    assert_eq!(icons::outlined::find("not_an_icon"), None);
 }
 
 #[test]
@@ -290,9 +314,9 @@ fn glyph_list_is_sorted_and_unique() {
 #[test]
 fn icon_constants_and_builders() {
     // `2d_2` is U+FFF0E: it exercises the format 12 cmap subtable.
-    assert_eq!(icons::outlined::_2D_2.glyph() as u32, 0xFFF0E);
+    assert_eq!(icons::OUTLINED_2D_2.glyph() as u32, 0xFFF0E);
 
-    let home = icons::HOME;
+    let home = icons::OUTLINED_HOME;
     assert_eq!(home.glyph(), '\u{e9b2}');
     assert!(Style::ALL.contains(&home.style()));
     assert_eq!(home.font(), home.style().font());
@@ -308,41 +332,64 @@ fn icon_constants_and_builders() {
 
     // Icons convert into widgets without any extra plumbing.
     let _: iced::widget::Text<'_, iced::Theme, iced::Renderer> = home.size(24.0).into();
-    let _: iced::Element<'_, ()> = icons::SEARCH.into();
+    let _: iced::Element<'_, ()> = icons::OUTLINED_SEARCH.into();
+}
+
+#[test]
+fn filled_icons_can_switch_families() {
+    let rounded = icons::OUTLINED_STAR_FILL.rounded();
+    assert_eq!(rounded, icons::ROUNDED_STAR_FILL);
+    let sharp = rounded.sharp();
+    assert_eq!(sharp, icons::SHARP_STAR_FILL);
+    assert_eq!(sharp.outlined(), icons::OUTLINED_STAR_FILL);
 }
 
 #[test]
 fn size_builder_accepts_pixels() {
-    let icon: Icon = icons::DELETE.size(48).color(iced::Color::BLACK);
+    let icon: Icon = icons::OUTLINED_DELETE.size(48).color(iced::Color::BLACK);
     assert_eq!(icon.size_px(), Some(48.0));
 }
 
 #[test]
+fn per_icon_weight_selects_an_embedded_variant() {
+    for (base, light) in [
+        (icons::OUTLINED_HOME, icons::OUTLINED_HOME.wght_300()),
+        (icons::ROUNDED_HOME, icons::ROUNDED_HOME.wght_300()),
+        (icons::SHARP_HOME, icons::SHARP_HOME.wght_300()),
+    ] {
+        assert_eq!(base.axes().weight_value().value(), 400);
+        assert_eq!(light.axes().weight_value().value(), 300);
+        assert_ne!(base.render_glyph(), light.render_glyph());
+        assert!(base.style().contains(light.render_glyph()));
+    }
+}
+
+#[test]
 fn filled_variants_are_embedded() {
-    let star = icons::STAR;
+    for (star, filled_star) in [
+        (icons::OUTLINED_STAR, icons::OUTLINED_STAR_FILL),
+        (icons::ROUNDED_STAR, icons::ROUNDED_STAR_FILL),
+        (icons::SHARP_STAR, icons::SHARP_STAR_FILL),
+    ] {
+        assert!(star.is_fillable(), "`star` should have a filled variant");
 
-    assert!(star.is_fillable(), "`star` should have a filled variant");
+        let filled = star.filled_glyph().expect("filled codepoint");
+        assert!(
+            star.style().contains(filled),
+            "the filled variant of `star` is not in the subset font"
+        );
 
-    let filled = star.filled_glyph().expect("filled codepoint");
-    assert!(
-        star.style().contains(filled),
-        "the filled variant of `star` is not in the subset font"
-    );
+        assert!(filled_star.is_filled());
+        assert_eq!(filled_star.render_glyph(), filled);
+        assert_eq!(filled_star.glyph(), star.glyph());
 
-    let filled_star = icons::STAR_FILL;
-    assert!(filled_star.is_filled());
-    assert_eq!(filled_star.render_glyph(), filled);
-    assert_eq!(filled_star.glyph(), star.glyph());
+        assert_eq!(filled_star.unfilled(), star);
+        assert_eq!(star.filled(), filled_star);
 
-    // The base constant is always outlined; either form can be selected explicitly.
-    let outlined = star.outlined();
-    assert!(!outlined.is_filled());
-    assert_eq!(outlined.render_glyph(), star.glyph());
-    assert_eq!(star.filled(), filled_star);
-
-    // Icons without a variant ignore `.filled()`.
-    let plain = Icon::new(star.glyph(), star.style());
-    assert!(!plain.is_fillable());
-    assert!(!plain.filled().is_filled());
-    assert_eq!(plain.filled().render_glyph(), plain.glyph());
+        // Icons without a variant ignore `.filled()`.
+        let plain = Icon::new(star.glyph(), star.style());
+        assert!(!plain.is_fillable());
+        assert!(!plain.filled().is_filled());
+        assert_eq!(plain.filled().render_glyph(), plain.glyph());
+    }
 }
