@@ -5,12 +5,14 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod application;
 mod icon;
 mod style;
 
 #[allow(clippy::unreadable_literal)]
 pub mod icons;
 
+pub use application::RegisterFonts;
 pub use icon::Icon;
 pub use style::Style;
 

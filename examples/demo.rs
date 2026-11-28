@@ -1,14 +1,12 @@
 use iced::widget::{column, row, text};
 use iced::{Color, Element, Theme};
-use iced_m3_font::icons;
+use iced_m3_font::{icons, RegisterFonts};
 
 fn main() -> iced::Result {
     iced::application(|| (), |_: &mut (), _: ()| {}, view)
         .title("iced_m3_font demo")
         .theme(Theme::Dark)
-        .font(icons::outlined::FONT)
-        .font(icons::rounded::FONT)
-        .font(icons::sharp::FONT)
+        .register_material_fonts()
         .run()
 }
 
