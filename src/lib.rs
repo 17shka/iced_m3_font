@@ -14,6 +14,7 @@ pub mod icons;
 
 pub use application::RegisterFonts;
 pub use icon::Icon;
+pub(crate) use style::Module as StyleModule;
 pub use style::Style;
 
 /// Supported values of the Material Symbols `wght` axis.
@@ -36,6 +37,17 @@ pub enum Weight {
 }
 
 impl Weight {
+    /// Every supported weight, in ascending order.
+    pub const ALL: &'static [Self] = &[
+        Self::W100,
+        Self::W200,
+        Self::W300,
+        Self::W400,
+        Self::W500,
+        Self::W600,
+        Self::W700,
+    ];
+
     /// Numeric value used by the Material Symbols font.
     pub const fn value(self) -> u16 {
         match self {
@@ -62,6 +74,9 @@ pub enum Grade {
 }
 
 impl Grade {
+    /// Every supported grade, in ascending order.
+    pub const ALL: &'static [Self] = &[Self::Minus25, Self::Zero, Self::Plus25];
+
     /// Numeric value used by the Material Symbols font.
     pub const fn value(self) -> i16 {
         match self {
@@ -86,6 +101,9 @@ pub enum OpticalSize {
 }
 
 impl OpticalSize {
+    /// Every supported optical size, in ascending order.
+    pub const ALL: &'static [Self] = &[Self::Opsz20, Self::Opsz24, Self::Opsz40, Self::Opsz48];
+
     /// Numeric value used by the Material Symbols font.
     pub const fn value(self) -> u8 {
         match self {
@@ -111,6 +129,16 @@ impl Axes {
         grade: Grade::Zero,
         optical_size: OpticalSize::Opsz24,
     };
+
+    /// The numeric `(wght, GRAD, opsz)` triple the font is configured with.
+    pub(crate) const fn values(self) -> (u16, i16, u8) {
+        (
+            self.weight.value(),
+            self.grade.value(),
+            self.optical_size.value(),
+        )
+    }
+
     pub(crate) const fn weight(self, value: Weight) -> Self {
         Self {
             weight: value,

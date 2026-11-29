@@ -55,7 +55,8 @@ impl Icon {
 
     /// Draws the filled variant, if this icon has one embedded.
     ///
-    /// A no-op for icons without a variant — see [`Icon::is_fillable`].
+    /// Filled variants are embedded for the build's default axes only; with a
+    /// different configuration this is a no-op — see [`Icon::is_fillable`].
     pub const fn filled(self) -> Self {
         Self { fill: true, ..self }
     }
@@ -69,20 +70,20 @@ impl Icon {
     }
 
     /// Selects the outlined icon family.
-    pub const fn outlined(self) -> Self {
+    pub fn outlined(self) -> Self {
         self.with_style(Style::Outlined)
     }
     /// Selects the rounded icon family.
-    pub const fn rounded(self) -> Self {
+    pub fn rounded(self) -> Self {
         self.with_style(Style::Rounded)
     }
     /// Selects the sharp icon family.
-    pub const fn sharp(self) -> Self {
+    pub fn sharp(self) -> Self {
         self.with_style(Style::Sharp)
     }
 
     /// Selects an icon family, retaining fill and other settings.
-    pub const fn with_style(self, style: Style) -> Self {
+    pub fn with_style(self, style: Style) -> Self {
         Self {
             style,
             filled: style.filled_glyph(self.glyph),
@@ -90,35 +91,33 @@ impl Icon {
         }
     }
 
+    /// Selects the variable-font axes at once.
+    ///
+    /// Unlike the `wght_*`/`grad_*`/`opsz_*` builders this does not re-resolve
+    /// the filled variant; prefer those when drawing filled icons.
+    pub const fn set_axes(self, axes: Axes) -> Self {
+        Self { axes, ..self }
+    }
+
     /// Selects a supported weight.
     pub const fn weight(self, weight: Weight) -> Self {
-        Self {
-            axes: self.axes.weight(weight),
-            ..self
-        }
+        self.set_axes(self.axes.weight(weight))
     }
 
     /// Selects a supported grade.
     pub const fn grade(self, grade: Grade) -> Self {
-        Self {
-            axes: self.axes.grade(grade),
-            ..self
-        }
+        self.set_axes(self.axes.grade(grade))
     }
 
     /// Selects a supported optical size.
     pub const fn optical_size(self, size: OpticalSize) -> Self {
-        Self {
-            axes: self.axes.optical_size(size),
-            ..self
-        }
+        self.set_axes(self.axes.optical_size(size))
     }
 
     /// Selects grade -25.
     pub const fn grad_minus_25(self) -> Self {
         self.grade(Grade::Minus25)
     }
-
     /// Selects weight 100. The corresponding outline is embedded when this
     /// variant is used by the application.
     pub const fn wght_100(self) -> Self {
@@ -149,9 +148,9 @@ impl Icon {
         self.weight(Weight::W700)
     }
 
-    /// Selects grade -25.
+    /// Selects grade -25. Alias of [`Icon::grad_minus_25`].
     pub const fn grad_n25(self) -> Self {
-        self.grade(Grade::Minus25)
+        self.grad_minus_25()
     }
     /// Selects grade 0.
     pub const fn grad_0(self) -> Self {
@@ -205,7 +204,10 @@ impl Icon {
 
     /// The codepoint actually drawn: the filled variant when [`Icon::is_filled`],
     /// otherwise [`Icon::glyph`].
-    pub const fn render_glyph(self) -> char {
+    ///
+    /// Not `const`: resolving a variant is a table lookup in the generated
+    /// style module.
+    pub fn render_glyph(self) -> char {
         self.style
             .variant_glyph(self.glyph, self.filled, self.fill, self.axes)
     }
@@ -236,6 +238,8 @@ impl Icon {
     }
 
     /// The selected variable-font axes.
+    ///
+    /// Use [`Icon::set_axes`] to change them.
     pub const fn axes(self) -> Axes {
         self.axes
     }

@@ -85,7 +85,7 @@ fn parse(style: Style) -> FontRef<'static> {
 
 /// Google's `<name> <hex codepoint>` table, for cross-checking the bindings.
 fn codepoints() -> BTreeMap<String, char> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons/codepoints");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/codepoints");
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
 
@@ -104,7 +104,7 @@ fn source_font(style: Style) -> Vec<u8> {
     // "Material Symbols Outlined" -> "Outlined"
     let name = style.family().rsplit(' ').next().unwrap();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("assets/fonts")
+        .join("assets")
         .join(format!("MaterialSymbols{name}[FILL,GRAD,opsz,wght].ttf"));
 
     std::fs::read(&path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))

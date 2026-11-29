@@ -13,7 +13,6 @@ use iced::widget::{
     button, checkbox, column, container, row, scrollable, slider, text, text_input, Grid, Row,
 };
 use iced::{Alignment, Color, Element, Length, Size, Theme};
-use iced_m3_font::icons::{outlined, rounded, sharp};
 use iced_m3_font::{Grade, Icon, OpticalSize, Style, Weight};
 
 /// Width of one grid cell, in logical pixels.
@@ -30,11 +29,7 @@ fn main() -> iced::Result {
 
 /// The complete catalogue exposed by the library.
 fn catalogue(style: Style) -> &'static [(&'static str, Icon)] {
-    match style {
-        Style::Outlined => outlined::catalogue(),
-        Style::Rounded => rounded::catalogue(),
-        Style::Sharp => sharp::catalogue(),
-    }
+    style.catalogue()
 }
 
 fn choices<T: Copy + PartialEq>(
@@ -60,6 +55,25 @@ fn choices<T: Copy + PartialEq>(
             )
         },
     )
+}
+
+/// One labelled slider with a trailing readout, e.g. `Size [====] 64 px`.
+fn slider_ctl(
+    label: &'static str,
+    range: std::ops::RangeInclusive<f32>,
+    value: f32,
+    width: f32,
+    readout_width: f32,
+    format: impl Fn(f32) -> String,
+    change: fn(f32) -> Message,
+) -> Row<'static, Message> {
+    row![
+        text(label).size(12),
+        slider(range, value, change).width(Length::Fixed(width)),
+        container(text(format(value)).size(13)).width(Length::Fixed(readout_width)),
+    ]
+    .spacing(8)
+    .align_y(Alignment::Center)
 }
 
 #[derive(Debug, Clone)]
@@ -117,40 +131,60 @@ impl Default for Gallery {
 
 impl Gallery {
     fn update(&mut self, message: Message) {
-        match message {
-            Message::Style(value) => self.style = value,
-            Message::Weight(value) => self.weight = value,
-            Message::Grade(value) => self.grade = value,
-            Message::OpticalSize(value) => self.optical_size = value,
-            Message::Fill(value) => self.fill = value,
+        // Only the axis messages change the preview; the rest are handled and
+        // return early so the expensive `Preview` rebuild is skipped.
+        let axes_changed = match message {
+            Message::Style(value) => {
+                self.style = value;
+                true
+            }
+            Message::Weight(value) => {
+                self.weight = value;
+                true
+            }
+            Message::Grade(value) => {
+                self.grade = value;
+                true
+            }
+            Message::OpticalSize(value) => {
+                self.optical_size = value;
+                true
+            }
+            Message::Fill(value) => {
+                self.fill = value;
+                true
+            }
             Message::Search(query) => {
                 self.query = query;
-                return;
+                false
             }
             Message::Size(size) => {
                 self.size = size;
-                return;
+                false
             }
             Message::Hue(hue) => {
                 self.hue = hue;
-                return;
+                false
             }
             Message::Saturation(saturation) => {
                 self.saturation = saturation;
-                return;
+                false
             }
             Message::Value(value) => {
                 self.value = value;
-                return;
+                false
             }
+        };
+
+        if axes_changed {
+            self.preview = Preview::new(
+                self.style,
+                self.weight,
+                self.grade,
+                self.optical_size,
+                self.fill,
+            );
         }
-        self.preview = Preview::new(
-            self.style,
-            self.weight,
-            self.grade,
-            self.optical_size,
-            self.fill,
-        );
     }
 
     fn color(&self) -> Color {
@@ -169,37 +203,45 @@ impl Gallery {
             .copied()
             .collect();
 
-        let size_ctl = row![
-            text("Size").size(12),
-            slider(12.0..=96.0, self.size, Message::Size).width(Length::Fixed(200.0)),
-            container(text(format!("{:.0} px", self.size)).size(13)).width(Length::Fixed(56.0)),
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center);
+        let size_ctl = slider_ctl(
+            "Size",
+            12.0..=96.0,
+            self.size,
+            200.0,
+            56.0,
+            |size| format!("{size:.0} px"),
+            Message::Size,
+        );
 
-        let hue_ctl = row![
-            text("Hue").size(12),
-            slider(0.0..=360.0, self.hue, Message::Hue).width(Length::Fixed(200.0)),
-            container(text(format!("{:.0}°", self.hue)).size(13)).width(Length::Fixed(48.0)),
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center);
+        let hue_ctl = slider_ctl(
+            "Hue",
+            0.0..=360.0,
+            self.hue,
+            200.0,
+            48.0,
+            |hue| format!("{hue:.0}°"),
+            Message::Hue,
+        );
 
-        let saturation_ctl = row![
-            text("Saturation").size(12),
-            slider(0.0..=100.0, self.saturation, Message::Saturation).width(Length::Fixed(160.0)),
-            container(text(format!("{:.0}%", self.saturation)).size(13)).width(Length::Fixed(48.0)),
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center);
+        let saturation_ctl = slider_ctl(
+            "Saturation",
+            0.0..=100.0,
+            self.saturation,
+            160.0,
+            48.0,
+            |saturation| format!("{saturation:.0}%"),
+            Message::Saturation,
+        );
 
-        let value_ctl = row![
-            text("Value").size(12),
-            slider(0.0..=100.0, self.value, Message::Value).width(Length::Fixed(160.0)),
-            container(text(format!("{:.0}%", self.value)).size(13)).width(Length::Fixed(48.0)),
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center);
+        let value_ctl = slider_ctl(
+            "Value",
+            0.0..=100.0,
+            self.value,
+            160.0,
+            48.0,
+            |value| format!("{value:.0}%"),
+            Message::Value,
+        );
 
         let controls = column![
             row![
@@ -220,15 +262,7 @@ impl Gallery {
                 ),
                 choices(
                     "Weight",
-                    &[
-                        Weight::W100,
-                        Weight::W200,
-                        Weight::W300,
-                        Weight::W400,
-                        Weight::W500,
-                        Weight::W600,
-                        Weight::W700
-                    ],
+                    Weight::ALL,
                     self.weight,
                     |w| w.value().to_string(),
                     Message::Weight
@@ -240,19 +274,14 @@ impl Gallery {
             row![
                 choices(
                     "Grade",
-                    &[Grade::Minus25, Grade::Zero, Grade::Plus25],
+                    Grade::ALL,
                     self.grade,
                     |g| g.value().to_string(),
                     Message::Grade
                 ),
                 choices(
                     "Optical size",
-                    &[
-                        OpticalSize::Opsz20,
-                        OpticalSize::Opsz24,
-                        OpticalSize::Opsz40,
-                        OpticalSize::Opsz48
-                    ],
+                    OpticalSize::ALL,
                     self.optical_size,
                     |s| s.value().to_string(),
                     Message::OpticalSize
@@ -326,7 +355,6 @@ mod preview {
 
     use iced::widget::canvas::{self, path::Builder, Canvas, Frame, Geometry, Path};
     use iced::{mouse, Color, Element, Point, Rectangle, Renderer, Theme, Vector};
-    use iced_m3_font::icons::{outlined, rounded, sharp};
     use iced_m3_font::{Grade, Icon, OpticalSize, Style, Weight};
     use rustybuzz::{ttf_parser::Tag, Face, UnicodeBuffer, Variation};
     use skrifa::instance::{Location, Size};
@@ -351,11 +379,7 @@ mod preview {
             optical_size: OpticalSize,
             fill: bool,
         ) -> Self {
-            let data = match style {
-                Style::Outlined => outlined::SOURCE_FONT,
-                Style::Rounded => rounded::SOURCE_FONT,
-                Style::Sharp => sharp::SOURCE_FONT,
-            };
+            let data = style.source_font();
             let font = FontRef::new(data).expect("invalid Material Symbols source font");
             let mut face = Face::from_slice(data, 0).expect("invalid Material Symbols source font");
             let axes = [

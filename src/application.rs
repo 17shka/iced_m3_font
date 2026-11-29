@@ -30,17 +30,15 @@ use crate::Style;
 /// [`register_material_styles`]: RegisterFonts::register_material_styles
 pub trait RegisterFonts: Sized {
     /// Registers the fonts of every [`Style`].
-    fn register_material_fonts(self) -> Self;
+    fn register_material_fonts(self) -> Self {
+        self.register_material_styles(Style::ALL.iter().copied())
+    }
 
     /// Registers the font of the given `styles`.
     fn register_material_styles(self, styles: impl IntoIterator<Item = Style>) -> Self;
 }
 
 impl<P: Program> RegisterFonts for Application<P> {
-    fn register_material_fonts(self) -> Self {
-        self.register_material_styles(Style::ALL.iter().copied())
-    }
-
     fn register_material_styles(self, styles: impl IntoIterator<Item = Style>) -> Self {
         styles
             .into_iter()
@@ -49,10 +47,6 @@ impl<P: Program> RegisterFonts for Application<P> {
 }
 
 impl RegisterFonts for Settings {
-    fn register_material_fonts(self) -> Self {
-        self.register_material_styles(Style::ALL.iter().copied())
-    }
-
     fn register_material_styles(self, styles: impl IntoIterator<Item = Style>) -> Self {
         Self {
             fonts: self

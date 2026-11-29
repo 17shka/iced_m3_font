@@ -15,24 +15,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download latest fonts and LICENSE
+      - name: Download latest fonts and codepoints
         run: |
-          mkdir -p assets/fonts
-          BASE_URL="https://raw.githubusercontent.com/google/material-design-icons/master"
+          mkdir -p assets
+          BASE_URL="https://raw.githubusercontent.com/google/material-design-icons/master/variablefont"
 
-          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"
-          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
-          curl -fsSL "$BASE_URL/variablefont/MaterialSymbolsSharp%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/fonts/MaterialSymbolsSharp[FILL,GRAD,opsz,wght].ttf"
-          curl -fsSL "$BASE_URL/LICENSE" -o "assets/fonts/LICENSE"
+          curl -fsSL "$BASE_URL/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"
+          curl -fsSL "$BASE_URL/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
+          curl -fsSL "$BASE_URL/MaterialSymbolsSharp%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" -o "assets/MaterialSymbolsSharp[FILL,GRAD,opsz,wght].ttf"
+
+          curl -fsSL "$BASE_URL/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints" -o "assets/codepoints"
 
       - name: Commit and push if changed
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add assets/fonts/
+          git add assets/
           if ! git diff --staged --quiet; then
-            git commit -m "chore(fonts): update Material Symbols fonts"
+            git commit -m "chore(assets): update Material Symbols fonts and codepoints"
             git push
           else
-            echo "ШThe fonts are already up to date; there are no changes."
+            echo "The fonts and codepoints are already up to date; there are no changes."
           fi
