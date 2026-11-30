@@ -353,10 +353,10 @@ mod preview {
 
     use std::{cell::RefCell, collections::HashMap};
 
+    use harfrust::{font::Font, Buffer, Direction, ShapeOptions, ShaperFont, Tag};
     use iced::widget::canvas::{self, path::Builder, Canvas, Frame, Geometry, Path};
     use iced::{mouse, Color, Element, Point, Rectangle, Renderer, Theme, Vector};
     use iced_m3_font::{Grade, Icon, OpticalSize, Style, Weight};
-    use rustybuzz::{ttf_parser::Tag, Face, UnicodeBuffer, Variation};
     use skrifa::instance::{Location, Size};
     use skrifa::outline::{DrawSettings, OutlineGlyphCollection, OutlinePen};
     use skrifa::{FontRef, GlyphId, MetadataProvider};
@@ -364,7 +364,7 @@ mod preview {
     use super::Message;
 
     pub struct Preview {
-        face: Face<'static>,
+        font: Font,
         outlines: OutlineGlyphCollection<'static>,
         location: Location,
         em: f32,
@@ -380,23 +380,26 @@ mod preview {
             fill: bool,
         ) -> Self {
             let data = style.source_font();
-            let font = FontRef::new(data).expect("invalid Material Symbols source font");
-            let mut face = Face::from_slice(data, 0).expect("invalid Material Symbols source font");
+            let font_ref = FontRef::new(data).expect("invalid Material Symbols source font");
             let axes = [
                 ("FILL", if fill { 1.0 } else { 0.0 }),
                 ("wght", weight.value() as f32),
                 ("GRAD", grade.value() as f32),
                 ("opsz", optical_size.value() as f32),
             ];
-            let location = font.axes().location(axes);
-            face.set_variations(&axes.map(|(name, value)| Variation {
-                tag: Tag::from_bytes_lossy(name.as_bytes()),
-                value,
-            }));
-            let em = f32::from(font.metrics(Size::unscaled(), &location).units_per_em);
+            let location = font_ref.axes().location(axes);
+            let font = Font::new(data, 0)
+                .expect("invalid Material Symbols source font")
+                .instance_builder()
+                .variations(axes.map(|(name, value)| harfrust::font::Variation {
+                    tag: Tag::new_checked(name.as_bytes()).expect("axis tags are 4 bytes"),
+                    value,
+                }))
+                .build();
+            let em = f32::from(font_ref.metrics(Size::unscaled(), &location).units_per_em);
             Self {
-                face,
-                outlines: font.outline_glyphs(),
+                font,
+                outlines: font_ref.outline_glyphs(),
                 location,
                 em,
                 paths: RefCell::new(HashMap::new()),
@@ -416,10 +419,12 @@ mod preview {
 
         fn glyph_id(&self, codepoint: char) -> Option<GlyphId> {
             // FILL is a conditional GSUB substitution, not just an outline delta.
-            let mut buffer = UnicodeBuffer::new();
-            buffer.add(codepoint, 0);
-            let shaped = rustybuzz::shape(&self.face, &[], buffer);
-            let id = shaped.glyph_infos().first()?.glyph_id;
+            let shaper = ShaperFont::new(&self.font);
+            let mut buffer = Buffer::new();
+            buffer.push_str(codepoint.encode_utf8(&mut [0u8; 4]));
+            buffer.set_direction(Direction::LeftToRight);
+            harfrust::shape(&shaper, &mut buffer, ShapeOptions::new()).ok()?;
+            let id = buffer.glyph_infos().first()?.glyph_id;
             (id != 0).then(|| GlyphId::new(id))
         }
 

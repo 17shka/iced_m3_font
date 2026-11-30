@@ -1,0 +1,27 @@
+[licenses]
+# Every license in the dependency graph must be allowed explicitly; cargo-deny
+# denies everything else. The list below is the set actually required by
+# iced + winit (all targets, all features).
+version = 2
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+# Small single-purpose crates whose license text is detected by filename only.
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

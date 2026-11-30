@@ -20,7 +20,7 @@ use skrifa::metrics::GlyphMetrics;
 use skrifa::outline::{DrawSettings, OutlineGlyphCollection, OutlinePen};
 use skrifa::{FontRef, GlyphId, MetadataProvider};
 
-use rustybuzz::{UnicodeBuffer, Variation};
+use harfrust::{font::Font, Buffer, ShapeOptions, ShaperFont};
 
 /// Every supported glyph style.
 const STYLES: [StyleSpec; 3] = [
@@ -872,25 +872,26 @@ fn variant_codepoint(next: &mut u32, codepoints: &BTreeMap<String, char>) -> cha
     }
 }
 
-fn tag(bytes: &[u8; 4]) -> rustybuzz::ttf_parser::Tag {
-    rustybuzz::ttf_parser::Tag::from_bytes(bytes)
+fn tag(bytes: &[u8; 4]) -> harfrust::Tag {
+    harfrust::Tag::new(bytes)
 }
 
 /// Resolves an icon's glyph at a given `FILL`.
 ///
 /// `FILL` is a `GSUB` `rvrn` substitution (the filled icon is an alternate
 /// glyph), not contour interpolation, so it needs a shaper rather than `skrifa`.
-struct Shaper<'a> {
-    face: rustybuzz::Face<'a>,
+struct Shaper {
+    font: Font,
     grad: f32,
     opsz: f32,
 }
 
-impl<'a> Shaper<'a> {
-    fn new(data: &'a [u8]) -> Self {
+impl Shaper {
+    /// `harfrust` takes ownership of the font data, so `data` is copied once per
+    /// style at build time.
+    fn new(data: &[u8]) -> Self {
         Self {
-            face: rustybuzz::Face::from_slice(data, 0)
-                .expect("source font is not a valid TrueType font"),
+            font: Font::new(data.to_vec(), 0).expect("source font is not a valid TrueType font"),
             grad: axis("ICED_M3_FONT_GRAD", 0.0),
             opsz: axis("ICED_M3_FONT_OPSZ", 24.0),
         }
@@ -915,30 +916,39 @@ impl<'a> Shaper<'a> {
         grad: f32,
         opsz: f32,
     ) -> Option<u16> {
-        self.face.set_variations(&[
-            Variation {
-                tag: tag(b"FILL"),
-                value: fill,
-            },
-            Variation {
-                tag: tag(b"GRAD"),
-                value: grad,
-            },
-            Variation {
-                tag: tag(b"opsz"),
-                value: opsz,
-            },
-            Variation {
-                tag: tag(b"wght"),
-                value: wght,
-            },
-        ]);
+        let font = self
+            .font
+            .instance_builder()
+            .variations([
+                harfrust::font::Variation {
+                    tag: tag(b"FILL"),
+                    value: fill,
+                },
+                harfrust::font::Variation {
+                    tag: tag(b"GRAD"),
+                    value: grad,
+                },
+                harfrust::font::Variation {
+                    tag: tag(b"opsz"),
+                    value: opsz,
+                },
+                harfrust::font::Variation {
+                    tag: tag(b"wght"),
+                    value: wght,
+                },
+            ])
+            .build();
+        let shaper = ShaperFont::new(&font);
 
-        let mut buffer = UnicodeBuffer::new();
+        let mut buffer = Buffer::new();
         let mut utf8 = [0u8; 4];
         buffer.push_str(codepoint.encode_utf8(&mut utf8));
+        // A single PUA symbol has no inherent direction; `rustybuzz` defaulted
+        // to left-to-right, and `harfrust` requires it to be set explicitly.
+        buffer.set_direction(harfrust::Direction::LeftToRight);
 
-        rustybuzz::shape(&self.face, &[], buffer)
+        harfrust::shape(&shaper, &mut buffer, ShapeOptions::new()).expect("shaping failed");
+        buffer
             .glyph_infos()
             .first()
             .map(|info| info.glyph_id as u16)

@@ -26,12 +26,12 @@ iced = { version = "0.14", default-features = false, features = [
 ] }
 
 [build-dependencies]
-# `skrifa` reads outlines, `rustybuzz` resolves `FILL` alternates (a GSUB `rvrn`
+# `skrifa` reads outlines, `harfrust` resolves `FILL` alternates (a GSUB `rvrn`
 # substitution that needs a shaper, not an interpolator).
 skrifa = "0.50"
-rustybuzz = "0.20"
+harfrust = "0.16"
 
 [dev-dependencies]
 iced = { version = "0.14", features = ["canvas"] }
-rustybuzz = "0.20"
 skrifa = "0.50"
+harfrust = "0.16"
