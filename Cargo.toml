@@ -32,6 +32,10 @@ skrifa = "0.50"
 harfrust = "0.16"
 
 [dev-dependencies]
+# Pinned: softbuffer 0.4.8 no longer compiles (E0392 in `Surface<D, W>` /
+# `BufferDispatch`), which breaks iced's `iced_tiny_skia`. Drop the pin once
+# iced pulls in a fixed release.
+softbuffer = "=0.4.7"
 iced = { version = "0.14", features = ["canvas"] }
 skrifa = "0.50"
 harfrust = "0.16"
