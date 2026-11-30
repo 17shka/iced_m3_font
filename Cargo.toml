@@ -7,7 +7,6 @@ repository = "https://github.com/17shka/iced_m3_font"
 description = "Material Symbols icons for iced, with build-time font subsetting (unused icons never reach the binary)"
 keywords = ["iced", "icons", "material", "symbols", "font"]
 categories = ["gui"]
-# readme = "README.md"
 
 [features]
 # Compatibility with older dependency declarations; all styles are always available.
@@ -17,25 +16,19 @@ sharp = []
 all = []
 
 [dependencies]
-# `advanced` exposes the text renderer API; `tiny-skia` + `thread-pool` keep the
-# crate buildable on its own (an application pulls its own backend).
 iced = { version = "0.14", default-features = false, features = [
     "advanced",
-    "tiny-skia",
     "thread-pool",
 ] }
 
 [build-dependencies]
-# `skrifa` reads outlines, `harfrust` resolves `FILL` alternates (a GSUB `rvrn`
-# substitution that needs a shaper, not an interpolator).
 skrifa = "0.50"
 harfrust = "0.16"
 
 [dev-dependencies]
-# Pinned: softbuffer 0.4.8 no longer compiles (E0392 in `Surface<D, W>` /
-# `BufferDispatch`), which breaks iced's `iced_tiny_skia`. Drop the pin once
-# iced pulls in a fixed release.
-softbuffer = "=0.4.7"
-iced = { version = "0.14", features = ["canvas"] }
+iced = { version = "0.14", default-features = false, features = [
+    "canvas",
+    "wgpu",
+] }
 skrifa = "0.50"
 harfrust = "0.16"
